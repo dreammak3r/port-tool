@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist_fresh/
+dist_new2/
+debug.log
+.trae/

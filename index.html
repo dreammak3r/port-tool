@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>端口管理</title>
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --bg-tertiary: #f1f5f9;
+      --bg-hover: #eef2ff;
+      --bg-titlebar: #ffffff;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-tertiary: #94a3b8;
+      --accent: #6366f1;
+      --accent-light: #eef2ff;
+      --accent-hover: #4f46e5;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --green-dot: #22c55e;
+      --blue: #6366f1;
+      --blue-bg: #eef2ff;
+      --blue-dot: #818cf8;
+      --yellow: #ca8a04;
+      --yellow-bg: #fefce8;
+      --yellow-dot: #eab308;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --red-text: #ef4444;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --scrollbar-thumb: #cbd5e1;
+      --scrollbar-hover: #94a3b8;
+      --spinner-track: #e2e8f0;
+      --spinner-top: #6366f1;
+    }
+
+    html.dark {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-tertiary: #1e293b;
+      --bg-hover: rgba(99,102,241,0.08);
+      --bg-titlebar: #0f172a;
+      --bg-card: #1e293b;
+      --border-color: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
+      --accent: #818cf8;
+      --accent-light: rgba(99,102,241,0.12);
+      --accent-hover: #6366f1;
+      --green: #4ade80;
+      --green-bg: rgba(34,197,94,0.1);
+      --green-dot: #4ade80;
+      --blue: #a5b4fc;
+      --blue-bg: rgba(99,102,241,0.1);
+      --blue-dot: #818cf8;
+      --yellow: #facc15;
+      --yellow-bg: rgba(234,179,8,0.1);
+      --yellow-dot: #eab308;
+      --red: #f87171;
+      --red-bg: rgba(239,68,68,0.1);
+      --red-border: rgba(239,68,68,0.2);
+      --red-text: #f87171;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+      --scrollbar-thumb: #475569;
+      --scrollbar-hover: #64748b;
+      --spinner-track: #334155;
+      --spinner-top: #818cf8;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .titlebar {
+      height: 40px;
+      background: var(--bg-titlebar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 16px;
+      -webkit-app-region: drag;
+      user-select: none;
+      border-bottom: 1px solid var(--border-color);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .titlebar-left { display: flex; align-items: center; gap: 10px; }
+
+    .titlebar-logo {
+      width: 20px; height: 20px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: white;
+    }
+
+    .titlebar-title { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+
+    .titlebar-controls { display: flex; gap: 2px; -webkit-app-region: no-drag; }
+
+    .titlebar-btn {
+      width: 36px; height: 28px;
+      border: none; background: transparent;
+      color: var(--text-tertiary);
+      border-radius: 6px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      -webkit-app-region: no-drag;
+    }
+
+    .titlebar-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .titlebar-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .titlebar-btn.close:hover { background: #ef4444; color: white; }
+    .titlebar-btn.pin-active { color: var(--accent); }
+
+    .main { flex: 1; display: flex; flex-direction: column; padding: 16px 20px; gap: 10px; overflow: hidden; }
+
+    .toolbar { display: flex; gap: 8px; align-items: center; }
+
+    .search-wrap { flex: 1; position: relative; }
+    .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-tertiary); pointer-events: none; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+    .search-wrap input {
+      width: 100%; padding: 8px 12px 8px 34px;
+      border: 1px solid var(--border-color); border-radius: 8px;
+      background: var(--bg-secondary); color: var(--text-primary);
+      font-size: 13px; outline: none; transition: all 0.2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .search-wrap input::placeholder { color: var(--text-tertiary); }
+
+    .tool-btn {
+      height: 36px; padding: 0 12px;
+      border: 1px solid var(--border-color); border-radius: 8px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: all 0.15s; display: flex; align-items: center; gap: 5px;
+      white-space: nowrap; background: var(--bg-secondary); color: var(--text-secondary);
+    }
+    .tool-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+    .tool-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .tool-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .tool-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: white; }
+    .tool-btn.primary:disabled { background: var(--text-tertiary); border-color: var(--text-tertiary); }
+    .tool-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+
+    .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border-color); }
+    .tab-btn {
+      padding: 8px 16px; border: none; background: transparent;
+      color: var(--text-tertiary); font-size: 13px; font-weight: 500;
+      cursor: pointer; border-bottom: 2px solid transparent;
+      transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+    }
+    .tab-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .tab-panel { flex: 1; display: none; flex-direction: column; gap: 10px; overflow: hidden; }
+    .tab-panel.active { display: flex; }
+
+    .stats-bar { display: flex; gap: 20px; padding: 0 2px; }
+    .stat-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-tertiary); }
+    .stat-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .stat-dot.green { background: var(--green-dot); }
+    .stat-dot.blue { background: var(--blue-dot); }
+    .stat-dot.yellow { background: var(--yellow-dot); }
+    .stat-value { color: var(--text-primary); font-weight: 600; }
+
+    .list-container {
+      flex: 1; overflow: hidden; border-radius: 10px;
+      border: 1px solid var(--border-color); background: var(--bg-card);
+      display: flex; flex-direction: column; box-shadow: var(--shadow-sm);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .list-header {
+      display: grid; grid-template-columns: 72px 1fr 150px 88px 56px;
+      padding: 9px 16px; background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      font-size: 11px; color: var(--text-tertiary); font-weight: 600; letter-spacing: 0.5px;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .list-body { flex: 1; overflow-y: auto; overflow-x: hidden; }
+    .list-body::-webkit-scrollbar { width: 5px; }
+    .list-body::-webkit-scrollbar-track { background: transparent; }
+    .list-body::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+    .list-body::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
+
+    .list-item {
+      display: grid; grid-template-columns: 72px 1fr 150px 88px 56px;
+      padding: 9px 16px; border-bottom: 1px solid var(--border-color);
+      align-items: center; transition: background 0.1s;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item:hover { background: var(--bg-hover); }
+
+    .port { color: var(--accent); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .addr { color: var(--text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Cascadia Code', 'Consolas', monospace; }
+    .process { font-size: 12px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .state-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; width: fit-content; }
+    .state-badge.listening { background: var(--green-bg); color: var(--green); }
+    .state-badge.established { background: var(--blue-bg); color: var(--blue); }
+    .state-badge.other { background: var(--yellow-bg); color: var(--yellow); }
+
+    .kill-btn {
+      padding: 3px 10px; background: var(--red-bg); border: 1px solid var(--red-border);
+      border-radius: 5px; color: var(--red-text); font-size: 11px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .kill-btn:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: white; }
+    .kill-btn:disabled { background: transparent; border-color: var(--border-color); color: var(--text-tertiary); cursor: not-allowed; opacity: 0.4; }
+
+    .proxy-form {
+      display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;
+      padding: 14px 16px; background: var(--bg-tertiary); border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 11px; color: var(--text-tertiary); font-weight: 500; }
+    .form-group input {
+      padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px;
+      background: var(--bg-card); color: var(--text-primary); font-size: 12px;
+      outline: none; transition: border-color 0.2s; width: 120px;
+    }
+    .form-group input:focus { border-color: var(--accent); }
+    .form-arrow { display: flex; align-items: flex-end; padding-bottom: 6px; color: var(--text-tertiary); font-size: 16px; }
+
+    .proxy-list-header {
+      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 56px;
+      padding: 9px 16px; background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      font-size: 11px; color: var(--text-tertiary); font-weight: 600; letter-spacing: 0.5px;
+    }
+    .proxy-list-item {
+      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 56px;
+      padding: 9px 16px; border-bottom: 1px solid var(--border-color);
+      align-items: center; font-size: 12px; transition: background 0.1s;
+    }
+    .proxy-list-item:last-child { border-bottom: none; }
+    .proxy-list-item:hover { background: var(--bg-hover); }
+    .proxy-val { color: var(--text-primary); font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 12px; }
+
+    .loading { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 80px 20px; color: var(--text-tertiary); font-size: 13px; }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--spinner-track); border-top-color: var(--spinner-top); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-tertiary); font-size: 13px; }
+    .error-msg { text-align: center; padding: 40px 20px; color: var(--red-text); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <div class="titlebar-logo">P</div>
+      <span class="titlebar-title">端口管理</span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="titlebar-btn" id="themeBtn" title="切换主题">
+        <svg id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <button class="titlebar-btn" id="pinBtn" title="置顶">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/></svg>
+      </button>
+      <button class="titlebar-btn" id="minBtn" title="最小化">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="titlebar-btn" id="maxBtn" title="最大化">
+        <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+      </button>
+      <button class="titlebar-btn close" id="closeBtn" title="关闭">
+        <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索端口、PID 或进程名...">
+      </div>
+      <button class="tool-btn primary" id="refreshBtn">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        刷新
+      </button>
+      <button class="tool-btn" id="pinWinBtn">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/></svg>
+        置顶
+      </button>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="ports">
+        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10.01"/><line x1="10" y1="10" x2="10" y2="10.01"/></svg>
+        端口列表
+      </button>
+      <button class="tab-btn" data-tab="proxy">
+        <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        端口映射
+      </button>
+    </div>
+
+    <div class="tab-content">
+      <div class="tab-panel active" id="panel-ports">
+        <div class="stats-bar">
+          <div class="stat-item"><span class="stat-dot green"></span>监听 <span class="stat-value" id="statListen">0</span></div>
+          <div class="stat-item"><span class="stat-dot blue"></span>已连接 <span class="stat-value" id="statEstab">0</span></div>
+          <div class="stat-item"><span class="stat-dot yellow"></span>其他 <span class="stat-value" id="statOther">0</span></div>
+        </div>
+        <div class="list-container">
+          <div class="list-header">
+            <span>端口</span><span>地址</span><span>进程</span><span>状态</span><span>操作</span>
+          </div>
+          <div class="list-body" id="listContent">
+            <div class="loading"><div class="spinner"></div>加载中...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-proxy">
+        <div class="proxy-form">
+          <div class="form-group">
+            <label>监听地址</label>
+            <input type="text" id="proxyListenAddr" value="0.0.0.0" placeholder="0.0.0.0">
+          </div>
+          <div class="form-group">
+            <label>监听端口</label>
+            <input type="number" id="proxyListenPort" placeholder="8080">
+          </div>
+          <div class="form-arrow">→</div>
+          <div class="form-group">
+            <label>目标地址</label>
+            <input type="text" id="proxyConnectAddr" placeholder="192.168.1.1">
+          </div>
+          <div class="form-group">
+            <label>目标端口</label>
+            <input type="number" id="proxyConnectPort" placeholder="80">
+          </div>
+          <button class="tool-btn primary" id="addProxyBtn">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            添加
+          </button>
+        </div>
+        <div class="list-container">
+          <div class="proxy-list-header">
+            <span>监听地址</span><span>监听端口</span><span>目标地址</span><span>目标端口</span><span>操作</span>
+          </div>
+          <div class="list-body" id="proxyListContent">
+            <div class="loading"><div class="spinner"></div>加载中...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
